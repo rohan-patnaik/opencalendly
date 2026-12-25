@@ -19,7 +19,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "complexity:check": "node scripts/complexity-check.mjs",
     "complexity:check:enforce": "node scripts/complexity-check.mjs --enforce",
-    "lint": "eslint . --ext .ts,.tsx,.js,.mjs",
+    "lint": "eslint . --ext .ts,.tsx,.js,.mjs --cache --cache-location node_modules/.cache/eslint/",
     "load:test:smoke": "k6 run load/k6/smoke.js",
     "load:test:baseline": "k6 run load/k6/baseline.js",
     "load:test:contention": "k6 run load/k6/contention.js",
