@@ -6,7 +6,7 @@
     "dev": "node ../../scripts/ensure-dev-port.mjs 3000 && node -e \"require('node:fs').rmSync('.next', { recursive: true, force: true })\" && next dev -p 3000",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typecheck.tsbuildinfo",
     "pages:build": "node ../../scripts/build-pages-output.mjs"
   },
   "dependencies": {
