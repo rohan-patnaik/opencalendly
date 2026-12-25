@@ -3,8 +3,9 @@ name: Trigger CodeRabbit Review
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-  issue_comment:
-    types: [created]
+  # No issue_comment trigger: it started a (skipped) run for every PR comment,
+  # including each bot review comment. To re-trigger manually, use
+  # workflow_dispatch or comment `@coderabbitai review` (handled by the app).
   workflow_dispatch:
     inputs:
       pr_number:
@@ -18,38 +19,16 @@ permissions:
 
 jobs:
   trigger-coderabbit-review:
-    if: >
-      github.event_name == 'pull_request' ||
-      github.event_name == 'workflow_dispatch' ||
-      (
-        github.event_name == 'issue_comment' &&
-        github.event.issue.pull_request != null &&
-        github.event.comment.body == '/coderabbit-review'
-      )
     runs-on: ubuntu-latest
     steps:
       - name: Request CodeRabbit review for latest head SHA
         uses: actions/github-script@v8
         with:
           script: |
-            const allowedAssociations = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
             let pr;
 
             if (context.eventName === 'pull_request') {
               pr = context.payload.pull_request;
-            } else if (context.eventName === 'issue_comment') {
-              const association = context.payload.comment.author_association;
-              if (!allowedAssociations.has(association)) {
-                core.info(`Skipping manual CodeRabbit trigger from ${association}.`);
-                return;
-              }
-
-              const response = await github.rest.pulls.get({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                pull_number: context.payload.issue.number,
-              });
-              pr = response.data;
             } else if (context.eventName === 'workflow_dispatch') {
               const pullNumber = Number.parseInt(core.getInput('pr_number', { required: true }), 10);
               if (!Number.isInteger(pullNumber) || pullNumber <= 0) {

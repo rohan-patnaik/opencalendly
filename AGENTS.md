@@ -33,13 +33,15 @@
    - Codex self-review checklist
    - Mark Draft PR ready for review when acceptance criteria are implemented
    - Greptile review is best-effort when the app is installed and billing/config are active.
-   - If Greptile comments arrive, resolve them before merge.
-   - CodeRabbit trigger workflow must run on every PR update.
-   - If CodeRabbit does not appear within 5 minutes of PR update:
-     - rerun `.github/workflows/coderabbit-review-trigger.yml`, or
-     - comment `/coderabbit-review` on the PR as a maintainer
-   - If CodeRabbit posts actionable comments, resolve them before merge.
-   - If the raw `CodeRabbit` status remains pending after a successful trigger but no actionable comments arrive, do not block indefinitely; document the stuck status in the PR and continue once CI is green and comments are resolved.
+   - The CodeRabbit trigger workflow runs automatically on every PR open/update; agents do not need to start it.
+   - Waiting on checks (agents):
+     - Wait only on required checks, with one blocking call per push:
+       `gh pr checks <n> --watch --required --fail-fast --interval 60`
+     - Do not `sleep`, loop, or repeatedly call `gh pr checks` / `gh pr view --json statusCheckRollup` to wait for Greptile or CodeRabbit. AI review bots are not required checks and are never waited on inline.
+     - Once required checks are green, end the turn (or continue other work). Pick up Greptile/CodeRabbit comments on a later turn with a single read, e.g. `gh pr view <n> --comments` and `gh api repos/{owner}/{repo}/pulls/<n>/comments`.
+     - If no CodeRabbit review has appeared by the next turn, re-trigger at most once per head SHA (workflow dispatch of `.github/workflows/coderabbit-review-trigger.yml`, or a PR comment `@coderabbitai review`), then move on.
+   - If Greptile or CodeRabbit posts actionable comments, resolve them before merge.
+   - If the raw `CodeRabbit` status remains pending but no actionable comments arrive, do not block; document the stuck status in the PR and continue once required checks are green and comments are resolved.
    - After each Greptile/CodeRabbit comment batch, provide a concise in-chat summary:
      - what each reviewer asked to change
      - what change will be made in response
@@ -63,10 +65,10 @@
 ## CodeRabbit config
 - CodeRabbit behavior is configured via `.coderabbit.yaml` in repo root.
 - Auto review is enabled (`reviews.auto_review.enabled: true`).
-- GitHub Action `.github/workflows/coderabbit-review-trigger.yml` posts `@coderabbitai review` on every PR open/update/ready-for-review event to force review trigger even when dashboard auto settings are restrictive.
+- GitHub Action `.github/workflows/coderabbit-review-trigger.yml` posts `@coderabbitai review` on every PR open/update/ready-for-review event (once per head SHA) to force review trigger even when dashboard auto settings are restrictive.
 - Maintainers can re-trigger CodeRabbit with either:
-  - a manual workflow dispatch of `.github/workflows/coderabbit-review-trigger.yml`, or
-  - a PR comment containing `/coderabbit-review`
+  - a manual workflow dispatch of `.github/workflows/coderabbit-review-trigger.yml` (`gh workflow run coderabbit-review-trigger.yml -f pr_number=<n>`), or
+  - a PR comment `@coderabbitai review` (handled by the CodeRabbit app directly; no workflow run needed)
 - One-time setup requirement (GitHub side):
   - CodeRabbit GitHub App must be installed for this repository.
   - Repository access must include this repo for PR review events.
@@ -74,7 +76,7 @@
 - Per-PR verification:
   - Confirm the `trigger-coderabbit-review` workflow succeeds on the PR.
   - Confirm a CodeRabbit status/check or review comment appears on the PR.
-  - If no CodeRabbit status/check appears within 5 minutes of PR creation/update, verify app installation/access and trigger a re-check from CodeRabbit dashboard if available.
+  - If no CodeRabbit status/check has appeared by the next agent turn after a PR update, verify app installation/access and re-trigger once (see above). Do not poll for it.
   - If CodeRabbit status is present but review is skipped, fix dashboard/repo config and re-trigger review.
   - The raw `CodeRabbit` GitHub status is not a required `main` branch merge check.
 
